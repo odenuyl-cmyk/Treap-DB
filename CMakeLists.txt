@@ -16,3 +16,8 @@ add_executable(Treap_verify
 add_executable(Treap_benchmark
         treaps/treap.h
         treap_benchmark.cpp)
+
+add_executable(AugTreap_verify
+        treaps/treap.h
+        treaps/augtreap.h
+        augtreap_test.cpp)

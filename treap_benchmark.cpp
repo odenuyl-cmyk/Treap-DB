@@ -76,7 +76,7 @@ Results benchmark(std::size_t n, int repetitions, std::mt19937_64& rng) {
 
             auto start = Clock::now();
             for (int key : randomKeys) {
-                int* value = treap.find(key);
+                const int *value = treap.find(key);
                 if (value != nullptr) {
                     checksum += *value;
                 }

@@ -4,18 +4,31 @@
 #include <stdexcept>
 #include <random>
 
-template <typename K, typename V> 
+struct NoAugmentation {
+    using aggregate_type = char;
+
+    static aggregate_type identity() {
+        return 0;
+    }
+
+    template <typename V>
+    static aggregate_type combine(aggregate_type left, const V& value, aggregate_type right) {
+        return 0;
+    }
+};
+
+template <typename K, typename V, typename Aug = NoAugmentation>
 class Treap {
-    private:
+    protected:
         struct Node {
             K key;
             V value;
             uint64_t priority;
-
             Node* left;
             Node* right;
-
             size_t size;
+
+            typename Aug::aggregate_type aggregate;
         }; 
 
         Node* root = nullptr;
@@ -28,6 +41,11 @@ class Treap {
             size_t rightSize = node->right ? node->right->size : 0;
 
             node->size = 1 + leftSize + rightSize;
+
+            auto leftAgg = node->left ? node->left->aggregate : Aug::identity();
+            auto rightAgg = node->right ? node->right->aggregate : Aug::identity();
+
+            node->aggregate = Aug::combine(leftAgg, node->value, rightAgg);
         }
 
         // inserts a new node in the correct place in an existing tree
@@ -46,9 +64,6 @@ class Treap {
                 node->left = insert(node->left, newNode);
             } else if (newNode->key > node->key) {
                 node->right = insert(node->right, newNode);
-            } else {
-                node->value = newNode->value;
-                delete newNode;
             }
 
             update(node);
@@ -113,6 +128,27 @@ class Treap {
             return rng();
         }
 
+        bool assign(Node* node, const K& key, const V& value) {
+            if (node == nullptr) {
+                return false;
+            }
+
+            bool found;
+            if (key < node->key) {
+                found = assign(node->left, key, value);
+            } else if (node->key < key) {
+                found = assign(node->right, key, value);
+            } else {
+                node->value = value;
+                found = true;
+            }
+
+            if (found) {
+                update(node);
+            }
+            return found;
+        }
+
         void destroy(Node* node) {
             if (node == nullptr) return;
 
@@ -139,13 +175,12 @@ class Treap {
         
         // public interface for inserting a key-value pair
         void insert(K key, V value) {
-            V* existing = find(key);
-            if (existing != nullptr) {
-                *existing = value;
+            if (assign(root, key, value)) {
                 return;
             }
 
-            Node* newNode = new Node{key, value, generate_priority(), nullptr, nullptr, 1};
+            Node* newNode = new Node{key, value, generate_priority(), nullptr, nullptr, 1, Aug::identity()};
+            update(newNode);
             root = insert(root, newNode);
         }
 
@@ -155,7 +190,7 @@ class Treap {
         }
         
         // finds the value for a given key in the Treap, or null if the key does not exist
-        V* find(K key) {
+        const V* find(K key) {
             Node* currNode = root;
 
             while (currNode != nullptr) {

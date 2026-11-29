@@ -22,7 +22,7 @@ bool verify(Treap<int, std::string>& treap, const std::map<int, std::string>& re
         int key = it->first;
         const std::string& expectedValue = it->second;
 
-        std::string* actualValue = treap.find(key);
+        const std::string *actualValue = treap.find(key);
 
         if (actualValue == nullptr || *actualValue != expectedValue) {
             std::cerr << "FAIL at step " << step
@@ -91,7 +91,7 @@ int main() {
             reference.erase(key);
         } else {
             // compare successful and unsuccessful lookups
-            std::string* actual = treap.find(key);
+            const std::string *actual = treap.find(key);
             std::map<int, std::string>::const_iterator expected = reference.find(key);
 
             if (expected == reference.end()) {
