@@ -8,7 +8,7 @@
 #include <climits>
 #include <cstdint>
 
-#include "treaps/augtreap.h"
+#include "../treaps/augtreap.h"
 
 struct Stats {
     long long count;

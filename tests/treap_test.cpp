@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <ctime>
 
-#include "treaps/treap.h"
+#include "../treaps/treap.h"
 
 bool verify(Treap<int, std::string>& treap, const std::map<int, std::string>& reference, int step) {
     if (treap.size() != reference.size()) {
