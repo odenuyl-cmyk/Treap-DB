@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <random>
+#include <functional>
 
 struct NoAugmentation {
     using aggregate_type = char;
@@ -157,6 +158,23 @@ class Treap {
 
             delete node;
         }
+
+    template <typename Function>
+    static void forEachInRange(Node* node, const K& low, const K& high, Function& function) {
+            if (node == nullptr) return;
+
+            if (low < node->key) {
+                forEachInRange(node->left, low, high, function);
+            }
+
+            if (!(node->key < low) && !(high < node->key)) {
+                function(node->key, node->value);
+            }
+
+            if (node->key < high) {
+                forEachInRange(node->right, low, high, function);
+            }
+        }
     
     public:
         Treap() = default;
@@ -228,5 +246,14 @@ class Treap {
             }
 
             throw std::out_of_range("rank out of bounds");
+        }
+
+        template <typename Function>
+        void forEachInRange(const K& low, const K& high, Function function) const {
+            if (high < low) {
+                throw std::invalid_argument("invalid range");
+            }
+
+            forEachInRange(root, low, high, function);
         }
 };

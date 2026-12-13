@@ -203,5 +203,12 @@ int main() {
         const int ageInt = std::get<int>(*age);
         std::cout << "age: " << ageInt << '\n';
     }
+    const std::size_t ageIndex = table.schema().columnIndex("age");
+
+    table.forEachInRange(10, 20, [ageIndex](std::size_t key, const Row& row) {
+        std::cout << "key: " << key
+                  << " age: " << std::get<int>(row.values[ageIndex])
+                  << '\n';
+    });
     return 0;
 }

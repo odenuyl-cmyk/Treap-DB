@@ -1,5 +1,9 @@
 #pragma once
 
+#include <algorithm>
+#include <cstddef>
+#include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -73,6 +77,14 @@ struct Schema {
 };
 
 class Table {
+private:
+    using IndexTreap = AugTreap<Value, std::vector<std::size_t>>;
+
+    struct ColumnIndex {
+        std::size_t column;
+        std::unique_ptr<IndexTreap> values;
+    };
+
 public:
     explicit Table(Schema schema) : schema_(std::move(schema)) {}
 
@@ -90,6 +102,10 @@ public:
             throw std::invalid_argument("duplicate primary key");
         }
         rows_.insert(primaryKey, std::move(row));
+        const Row* inserted = rows_.find(primaryKey);
+        for (ColumnIndex& index : indexes_) {
+            addToIndex(index, inserted->values[index.column], primaryKey);
+        }
     }
 
     const Row* find(const std::size_t primaryKey) {
@@ -108,18 +124,151 @@ public:
     // updates the row for a given key within the treap
     bool update(const std::size_t primaryKey, Row row) {
         schema_.validate(row);
-        if (rows_.find(primaryKey) == nullptr) return false;
+        const Row* existing = rows_.find(primaryKey);
+        if (existing == nullptr) {
+            return false;
+        }
+
+        const Row oldRow = *existing;
+        for (ColumnIndex& index : indexes_) {
+            removeFromIndex(index, oldRow.values[index.column], primaryKey);
+        }
+
         rows_.insert(primaryKey, std::move(row));
+        const Row* updated = rows_.find(primaryKey);
+        for (ColumnIndex& index : indexes_) {
+            addToIndex(index, updated->values[index.column], primaryKey);
+        }
         return true;
     }
 
     bool erase(const std::size_t primaryKey) {
-        if (rows_.find(primaryKey) == nullptr) return false;
+        const Row* existing = rows_.find(primaryKey);
+        if (existing == nullptr) return false;
+        const Row oldRow = *existing;
+        for (ColumnIndex& index : indexes_) {
+            removeFromIndex(index, oldRow.values[index.column], primaryKey);
+        }
         rows_.remove(primaryKey);
         return true;
     }
 
+    // Builds a secondary index for a column. Repeated values share a key bucket.
+    void createIndex(const std::string& columnName) {
+        const std::size_t column = schema_.columnIndex(columnName);
+        if (findIndex(column) != nullptr) {
+            throw std::invalid_argument("column is already indexed: " + columnName);
+        }
+
+        std::unique_ptr<IndexTreap> values(new IndexTreap());
+        rows_.forEachInRange(0, (std::numeric_limits<std::size_t>::max)(),
+            [&values, column](const std::size_t& key, const Row& row) {
+                addToIndex(*values, row.values[column], key);
+            });
+        indexes_.push_back(ColumnIndex{column, std::move(values)});
+    }
+
+    // Returns primary keys whose indexed column exactly matches value.
+    [[nodiscard]] std::vector<std::size_t> findByIndex(const std::string& columnName, const Value& value) const {
+        const std::size_t column = schema_.columnIndex(columnName);
+        validateIndexValue(column, value);
+        const ColumnIndex* index = findIndex(column);
+        if (index == nullptr) {
+            throw std::invalid_argument("column has no index: " + columnName);
+        }
+
+        const std::vector<std::size_t>* keys = index->values->find(value);
+        return keys == nullptr ? std::vector<std::size_t>() : *keys;
+    }
+
+    // Returns primary keys in indexed-value order, then primary-key order.
+    [[nodiscard]] std::vector<std::size_t> findByIndexRange(const std::string& columnName, const Value& low, const Value& high) const {
+        const std::size_t column = schema_.columnIndex(columnName);
+        validateIndexValue(column, low);
+        validateIndexValue(column, high);
+        const ColumnIndex* index = findIndex(column);
+        if (index == nullptr) {
+            throw std::invalid_argument("column has no index: " + columnName);
+        }
+
+        std::vector<std::size_t> result;
+        index->values->forEachInRange(low, high,
+            [&result](const Value&, const std::vector<std::size_t>& keys) {
+                result.insert(result.end(), keys.begin(), keys.end());
+            });
+        return result;
+    }
+
+    // visits rows with primary keys in [low, high], in ascending key order.
+    template <typename Function>
+    void forEachInRange(const std::size_t low, const std::size_t high, Function function) const {
+        rows_.forEachInRange(low, high,
+            [&function](const std::size_t& key, const Row& row) {
+                function(key, row);
+            });
+    }
+
 private:
+    static void addToIndex(IndexTreap& tree, const Value& value, std::size_t primaryKey) {
+        const std::vector<std::size_t>* existing = tree.find(value);
+        if (existing == nullptr) {
+            tree.insert(value, std::vector<std::size_t>{primaryKey});
+            return;
+        }
+
+        std::vector<std::size_t> keys = *existing;
+        const auto position = std::lower_bound(keys.begin(), keys.end(), primaryKey);
+        if (position == keys.end() || *position != primaryKey) {
+            keys.insert(position, primaryKey);
+        }
+        tree.insert(value, std::move(keys));
+    }
+
+    static void removeFromIndex(ColumnIndex& index, const Value& value, std::size_t primaryKey) {
+        const std::vector<std::size_t>* existing = index.values->find(value);
+        if (existing == nullptr) {
+            return;
+        }
+
+        std::vector<std::size_t> keys = *existing;
+        const auto position = std::lower_bound(keys.begin(), keys.end(), primaryKey);
+        if (position == keys.end() || *position != primaryKey) {
+            return;
+        }
+        keys.erase(position);
+
+        if (keys.empty()) {
+            index.values->remove(value);
+        } else {
+            index.values->insert(value, std::move(keys));
+        }
+    }
+
+    void validateIndexValue(std::size_t column, const Value& value) const {
+        const bool matches =
+            (schema_.columns[column].type == ColumnType::Integer && std::holds_alternative<int>(value)) ||
+            (schema_.columns[column].type == ColumnType::Real && std::holds_alternative<double>(value)) ||
+            (schema_.columns[column].type == ColumnType::Text && std::holds_alternative<std::string>(value));
+        if (!matches) {
+            throw std::invalid_argument("query value type does not match indexed column");
+        }
+    }
+
+    ColumnIndex* findIndex(std::size_t column) {
+        for (ColumnIndex& index : indexes_) {
+            if (index.column == column) return &index;
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] const ColumnIndex* findIndex(std::size_t column) const {
+        for (const ColumnIndex& index : indexes_) {
+            if (index.column == column) return &index;
+        }
+        return nullptr;
+    }
+
     Schema schema_;
     AugTreap<std::size_t, Row> rows_;
+    std::vector<ColumnIndex> indexes_;
 };
