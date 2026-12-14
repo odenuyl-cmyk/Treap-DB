@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-#include "../data/table.h"
+#include "../database/table.h"
 
 using Reference = std::map<std::size_t, Row>;
 

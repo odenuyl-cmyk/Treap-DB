@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 
-#include "../data/database.h"
+#include "../database/database.h"
 
 bool checkKeys(const char* query, const std::vector<std::size_t>& actual,
                const std::vector<std::size_t>& expected) {

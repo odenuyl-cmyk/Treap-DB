@@ -3,7 +3,7 @@
 #include <utility>
 #include <vector>
 
-#include "data/database.h"
+#include "database/database.h"
 
 void printMatches(Table& table, const std::vector<std::size_t>& keys) {
     for (std::size_t key : keys) {
