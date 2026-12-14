@@ -1,6 +1,6 @@
 #pragma once
 
-#include <iostream>
+#include <algorithm>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -23,6 +23,7 @@ private:
     }
 
 public:
+    // database-level table management functions
     void createTable(const std::string& tableName, const std::vector<ColumnPair>& columns,
                      const std::vector<std::string>& indexes = {}) {
         if (tableName.empty()) {
@@ -63,15 +64,16 @@ public:
         return tables_.erase(tableName) != 0;
     }
 
-    void listTables() const {
-        if (tables_.empty()) {
-            std::cout << "no tables\n";
-            return;
-        }
+    [[nodiscard]] std::vector<std::string> tableNames() const {
+        std::vector<std::string> names;
+        names.reserve(tables_.size());
         for (const auto& entry : tables_) {
-            std::cout << entry.first << '\n';
+            names.push_back(entry.first);
         }
+        std::sort(names.begin(), names.end());
+        return names;
     }
+
 
 private:
     std::unordered_map<std::string, std::unique_ptr<Table>> tables_;

@@ -8,7 +8,7 @@ class AugTreap : public Treap<K, V, Aug> {
     private:
         using Node = typename Treap<K, V, Aug>::Node;
 
-        typename Aug::aggregate_type prefixQuery(Node* node, K key) {
+        typename Aug::aggregate_type prefixQuery(Node* node, K key) const {
             if (node == nullptr) {
                 return Aug::identity();
             }
@@ -23,7 +23,7 @@ class AugTreap : public Treap<K, V, Aug> {
             return Aug::combine(leftAgg, node->value, rightAgg);
         }
 
-        typename Aug::aggregate_type suffixQuery(Node* node, K key) {
+        typename Aug::aggregate_type suffixQuery(Node* node, K key) const {
             if (node == nullptr) {
                 return Aug::identity();
             }
@@ -41,19 +41,19 @@ class AugTreap : public Treap<K, V, Aug> {
     public:
         AugTreap() = default;
 
-        typename Aug::aggregate_type aggregate() {
+        typename Aug::aggregate_type aggregate() const {
             return this->root ? this->root->aggregate : Aug::identity();
         }
 
-        typename Aug::aggregate_type prefixQuery(K key) {
+        typename Aug::aggregate_type prefixQuery(K key) const {
             return prefixQuery(this->root, key);
         }
 
-        typename Aug::aggregate_type suffixQuery(K key) {
+        typename Aug::aggregate_type suffixQuery(K key) const {
             return suffixQuery(this->root, key);
         }
 
-        typename Aug::aggregate_type rangeQuery(K low, K high) {
+        typename Aug::aggregate_type rangeQuery(K low, K high) const {
             if (high < low) {
                 throw std::invalid_argument("invalid range");
             }

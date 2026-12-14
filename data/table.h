@@ -91,7 +91,7 @@ public:
     [[nodiscard]] const Schema& schema() const {
         return schema_;
     }
-    std::size_t size() {
+    [[nodiscard]] std::size_t size() const {
         return rows_.size();
     }
 
@@ -108,11 +108,11 @@ public:
         }
     }
 
-    const Row* find(const std::size_t primaryKey) {
+    [[nodiscard]] const Row* find(const std::size_t primaryKey) const {
         return rows_.find(primaryKey);
     }
 
-    const Value* get(std::size_t primaryKey, const std::string& columnName) {
+    [[nodiscard]] const Value* get(std::size_t primaryKey, const std::string& columnName) const {
         const Row* row = find(primaryKey);
         if (row == nullptr) {
             return nullptr;
@@ -153,7 +153,18 @@ public:
         return true;
     }
 
-    // Builds a secondary index for a column. Repeated values share a key bucket.
+    bool dropIndex(const std::string& columnName) {
+        const std::size_t column = schema_.columnIndex(columnName);
+        const auto index = std::find_if(indexes_.begin(), indexes_.end(),
+            [column](const ColumnIndex& candidate) {
+                return candidate.column == column;
+            });
+        if (index == indexes_.end()) return false;
+        indexes_.erase(index);
+        return true;
+    }
+
+    // builds a secondary index for a column - repeated values share a key bucket.
     void createIndex(const std::string& columnName) {
         const std::size_t column = schema_.columnIndex(columnName);
         if (findIndex(column) != nullptr) {
@@ -168,7 +179,7 @@ public:
         indexes_.push_back(ColumnIndex{column, std::move(values)});
     }
 
-    // Returns primary keys whose indexed column exactly matches value.
+    // returns primary keys whose indexed column exactly matches value.
     [[nodiscard]] std::vector<std::size_t> findByIndex(const std::string& columnName, const Value& value) const {
         const std::size_t column = schema_.columnIndex(columnName);
         validateIndexValue(column, value);
@@ -181,7 +192,7 @@ public:
         return keys == nullptr ? std::vector<std::size_t>() : *keys;
     }
 
-    // Returns primary keys in indexed-value order, then primary-key order.
+    // returns primary keys in indexed-value order, then primary-key order.
     [[nodiscard]] std::vector<std::size_t> findByIndexRange(const std::string& columnName, const Value& low, const Value& high) const {
         const std::size_t column = schema_.columnIndex(columnName);
         validateIndexValue(column, low);

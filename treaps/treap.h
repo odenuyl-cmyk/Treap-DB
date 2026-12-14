@@ -187,7 +187,7 @@ class Treap {
         Treap& operator=(const Treap&) = delete;
 
         // returns the stored size value of the Treap
-        size_t size() {
+        size_t size() const {
             return root ? root->size : 0;
         }
         
@@ -208,7 +208,7 @@ class Treap {
         }
         
         // finds the value for a given key in the Treap, or null if the key does not exist
-        const V* find(K key) {
+        const V* find(K key) const {
             Node* currNode = root;
 
             while (currNode != nullptr) {
@@ -225,7 +225,7 @@ class Treap {
         }
 
         // returns the key of rank r within the Treap
-        K rank(size_t r) {
+        K rank(size_t r) const {
             Node* currNode = root;
 
             if (r >= size()) {
