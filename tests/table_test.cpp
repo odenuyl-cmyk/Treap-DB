@@ -1,10 +1,12 @@
 #include <ctime>
+#include <algorithm>
 #include <iostream>
 #include <map>
 #include <random>
 #include <stdexcept>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include "../data/table.h"
 
@@ -14,6 +16,7 @@ bool rowsEqual(const Row& left, const Row& right) {
     return left.values == right.values;
 }
 
+// prints a row of data in a readable format, displaying key name and row values
 void printRow(std::size_t primaryKey, const Row& row) {
     std::cout << "  key=" << primaryKey << " values=[";
     for (std::size_t i = 0; i < row.values.size(); ++i) {
@@ -23,6 +26,7 @@ void printRow(std::size_t primaryKey, const Row& row) {
     std::cout << "]\n";
 }
 
+// makes simple rows for the stress test
 Row makeRow(int number) {
     return Row{{
         std::string("person_") + std::to_string(number),
@@ -31,6 +35,7 @@ Row makeRow(int number) {
     }};
 }
 
+// creates name, age, score schema
 Schema makeSchema() {
     Schema schema;
     schema.addColumn(ColumnType::Text, "name");
@@ -39,6 +44,79 @@ Schema makeSchema() {
     return schema;
 }
 
+// looks up and prints the resulting rows in the main treap from a given query
+void printQueryResults(Table& table, const std::string& title, const std::vector<std::size_t>& keys) {
+    std::cout << title << " (" << keys.size() << " rows):\n";
+    for (std::size_t key : keys) {
+        const Row* row = table.find(key);
+        if (row != nullptr) printRow(key, *row);
+    }
+}
+
+// set list of realistic people, indexed by all columns and performs various queries
+void runQueryDemo() {
+    struct PersonSeed {
+        std::size_t id;
+        const char* name;
+        int age;
+        double score;
+    };
+
+    const PersonSeed people[] = {
+        {1001, "Maya Chen", 29, 91.4},
+        {1002, "Noah Williams", 34, 84.7},
+        {1003, "Sofia Patel", 41, 96.2},
+        {1004, "Ethan Brooks", 26, 78.9},
+        {1005, "Amara Johnson", 37, 89.5},
+        {1006, "Liam Garcia", 32, 93.1},
+        {1007, "Zoe Kim", 45, 87.6},
+        {1008, "Caleb Thompson", 30, 90.0},
+        {1009, "Isabella Rivera", 28, 95.3},
+        {1010, "Lucas Martin", 39, 81.8},
+        {1011, "Ava Robinson", 34, 92.7},
+        {1012, "Mateo Clark", 52, 88.4},
+        {1013, "Nina Shah", 31, 97.0},
+        {1014, "Owen Lee", 43, 83.2},
+        {1015, "Layla Davis", 27, 90.8},
+        {1016, "Elijah Wilson", 36, 86.1},
+        {1017, "Grace Nguyen", 40, 94.6},
+        {1018, "Julian Perez", 33, 79.5},
+        {1019, "Chloe Anderson", 38, 91.9},
+        {1020, "Samuel Wright", 25, 88.8},
+        {1021, "Mia Thompson", 34, 85.9},
+        {1022, "Daniel Kim", 47, 98.1},
+        {1023, "Priya Desai", 29, 93.8},
+        {1024, "Henry Adams", 35, 90.4}
+    };
+
+    Table peopleTable(makeSchema());
+    for (const PersonSeed& person : people) {
+        peopleTable.insert(person.id, Row{{
+            std::string(person.name), person.age, person.score
+        }});
+    }
+
+    peopleTable.createIndex("name");
+    peopleTable.createIndex("age");
+    peopleTable.createIndex("score");
+
+    std::cout << "\nREALISTIC DATASET QUERY DEMO\n";
+    std::cout << "Loaded " << peopleTable.size()
+              << " people and created name, age, and score indexes.\n";
+
+    printQueryResults(peopleTable, "Exact name lookup: Maya Chen",
+        peopleTable.findByIndex("name", std::string("Maya Chen")));
+    printQueryResults(peopleTable, "Age range: 30 through 39",
+        peopleTable.findByIndexRange("age", 30, 39));
+    printQueryResults(peopleTable, "Score range: 90.0 through 100.0",
+        peopleTable.findByIndexRange("score", 90.0, 100.0));
+
+    std::cout << "Primary-key range: 1005 through 1010:\n";
+    peopleTable.forEachInRange(1005, 1010,
+        [](std::size_t key, const Row& row) { printRow(key, row); });
+}
+
+// verifies all of our schema invariants hold
 bool checkSchema() {
     Schema schema = makeSchema();
 
@@ -50,7 +128,7 @@ bool checkSchema() {
     }
 
     try {
-        schema.columnIndex("missing");
+        (void)schema.columnIndex("missing");
         std::cerr << "FAIL: columnIndex did not reject an unknown column\n";
         return false;
     } catch (const std::invalid_argument&) {
@@ -94,6 +172,7 @@ bool checkSchema() {
     return true;
 }
 
+// checks stored table values against a reference map
 bool verify(Table& table, const Reference& reference, int step) {
     if (table.size() != reference.size()) {
         std::cerr << "FAIL at step " << step
@@ -102,7 +181,7 @@ bool verify(Table& table, const Reference& reference, int step) {
         return false;
     }
 
-    for (Reference::const_iterator it = reference.begin(); it != reference.end(); ++it) {
+    for (auto it = reference.begin(); it != reference.end(); ++it) {
         const Row* actual = table.find(it->first);
         if (actual == nullptr || !rowsEqual(*actual, it->second)) {
             std::cerr << "FAIL at step " << step
@@ -114,21 +193,99 @@ bool verify(Table& table, const Reference& reference, int step) {
     return true;
 }
 
+// ensures indexes are correct based on a reference map
+bool verifyIndexes(const Table& table, const Reference& reference, int step) {
+    std::vector<std::size_t> expectedExact;
+    std::vector<std::pair<int, std::size_t>> expectedRangePairs;
+    std::vector<std::size_t> expectedName;
+
+    for (auto it = reference.begin(); it != reference.end(); ++it) {
+        const int age = std::get<int>(it->second.values[1]);
+        if (age == 50) expectedExact.push_back(it->first);
+        if (age >= 20 && age <= 60) {
+            expectedRangePairs.emplace_back(age, it->first);
+        }
+        if (std::get<std::string>(it->second.values[0]) == "person_50") {
+            expectedName.push_back(it->first);
+        }
+    }
+
+    std::sort(expectedRangePairs.begin(), expectedRangePairs.end());
+    std::vector<std::size_t> expectedRange;
+    for (const auto& entry : expectedRangePairs) {
+        expectedRange.push_back(entry.second);
+    }
+
+    const std::vector<std::size_t> actualExact = table.findByIndex("age", 50);
+    if (actualExact != expectedExact) {
+        std::cerr << "FAIL at step " << step << ": exact age index lookup mismatch\n";
+        return false;
+    }
+
+    const std::vector<std::size_t> actualRange =
+        table.findByIndexRange("age", 20, 60);
+    if (actualRange != expectedRange) {
+        std::cerr << "FAIL at step " << step << ": age index range lookup mismatch\n";
+        return false;
+    }
+
+    const std::vector<std::size_t> actualName =
+        table.findByIndex("name", std::string("person_50"));
+    if (actualName != expectedName) {
+        std::cerr << "FAIL at step " << step << ": duplicate text index lookup mismatch\n";
+        return false;
+    }
+
+    return true;
+}
+
 int main() {
-    if (!checkSchema()) return 1;
+    if (!checkSchema()) {
+        return 1;
+    }
 
     Table table(makeSchema());
     Reference reference;
 
-    const unsigned int seed = static_cast<unsigned int>(std::time(nullptr));
+    // build indexes after inserting rows to check that createIndex indexes existing data
+    for (std::size_t key = 0; key < 40; ++key) {
+        Row row = makeRow(static_cast<int>((key % 5) * 10));
+        table.insert(key, row);
+        reference[key] = row;
+    }
+    table.createIndex("age");
+    table.createIndex("name");
+    table.createIndex("score");
+
+    if (!verifyIndexes(table, reference, 0)) {
+        return 1;
+    }
+
+    try {
+        table.createIndex("age");
+        std::cerr << "FAIL: createIndex allowed a duplicate index\n";
+        return 1;
+    } catch (const std::invalid_argument&) {
+        // expected
+    }
+
+    try {
+        (void)table.findByIndex("age", std::string("wrong type"));
+        std::cerr << "FAIL: index lookup accepted a value of the wrong type\n";
+        return 1;
+    } catch (const std::invalid_argument&) {
+        // expected
+    }
+
+    const auto seed = static_cast<unsigned int>(std::time(nullptr));
     std::cout << "Seed: " << seed << "\n";
     std::mt19937_64 rng(seed);
     std::uniform_int_distribution<std::size_t> keyDist(0, 500);
     std::uniform_int_distribution<int> valueDist(0, 100);
     std::uniform_int_distribution<int> operationDist(0, 99);
 
-    const int NUM_OPERATIONS = 100000;
-    const int VERIFY_EVERY = 100;
+    constexpr int NUM_OPERATIONS = 100000;
+    constexpr int VERIFY_EVERY = 100;
 
     for (int step = 1; step <= NUM_OPERATIONS; ++step) {
         const std::size_t key = keyDist(rng);
@@ -186,9 +343,13 @@ int main() {
         if (step % VERIFY_EVERY == 0 && !verify(table, reference, step)) {
             return 1;
         }
+        if (step % VERIFY_EVERY == 0 && !verifyIndexes(table, reference, step)) {
+            return 1;
+        }
     }
 
     if (!verify(table, reference, NUM_OPERATIONS)) return 1;
+    if (!verifyIndexes(table, reference, NUM_OPERATIONS)) return 1;
 
     std::cout << "ALL TESTS PASSED\n";
     std::cout << "Operations performed: " << NUM_OPERATIONS << "\n";
@@ -210,5 +371,6 @@ int main() {
                   << " age: " << std::get<int>(row.values[ageIndex])
                   << '\n';
     });
+    runQueryDemo();
     return 0;
 }

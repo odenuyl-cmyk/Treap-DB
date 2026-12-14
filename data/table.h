@@ -104,7 +104,7 @@ public:
         rows_.insert(primaryKey, std::move(row));
         const Row* inserted = rows_.find(primaryKey);
         for (ColumnIndex& index : indexes_) {
-            addToIndex(index, inserted->values[index.column], primaryKey);
+            addToIndex(*index.values, inserted->values[index.column], primaryKey);
         }
     }
 
@@ -137,7 +137,7 @@ public:
         rows_.insert(primaryKey, std::move(row));
         const Row* updated = rows_.find(primaryKey);
         for (ColumnIndex& index : indexes_) {
-            addToIndex(index, updated->values[index.column], primaryKey);
+            addToIndex(*index.values, updated->values[index.column], primaryKey);
         }
         return true;
     }

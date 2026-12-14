@@ -21,7 +21,8 @@ add_executable(AugTreap_verify
         treaps/treap.h
         treaps/augtreap.h
         tests/augtreap_test.cpp
-        data/table.h)
+        data/table.h
+        data/database.h)
 
 add_executable(Table_test
         treaps/treap.h
