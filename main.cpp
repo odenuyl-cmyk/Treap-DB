@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "database/database.h"
+#include "../storage/storage.h"
 
 void printMatches(Table& table, const std::vector<std::size_t>& keys) {
     for (std::size_t key : keys) {
@@ -121,6 +122,8 @@ int main() {
     for (const std::string& tableName : db.tableNames()) {
         std::cout << "  " << tableName << '\n';
     }
+
+    Storage::enableStorage("Test1", db);
 
     return 0;
 }

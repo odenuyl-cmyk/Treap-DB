@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD 17)
 include_directories(treaps)
 
 add_executable(Treap_DB
-        data/database.h
+        database/database.h
+        storage/storage.h
         main.cpp)
 
 add_executable(Treap_verify
@@ -21,18 +22,19 @@ add_executable(AugTreap_verify
         treaps/treap.h
         treaps/augtreap.h
         tests/augtreap_test.cpp
-        data/table.h
-        data/database.h)
+        database/table.h
+        database/database.h
+        storage/storage.h)
 
 add_executable(Table_test
         treaps/treap.h
         treaps/augtreap.h
-        data/table.h
+        database/table.h
         tests/table_test.cpp)
 
 add_executable(Database_test
-        data/database.h
-        data/table.h
+        database/database.h
+        database/table.h
         treaps/treap.h
         treaps/augtreap.h
         tests/database_test.cpp)

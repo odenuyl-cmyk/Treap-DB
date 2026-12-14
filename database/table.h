@@ -279,6 +279,17 @@ private:
         return nullptr;
     }
 
+    [[nodiscard]] std::vector<std::size_t> listIndexes() const {
+        std::vector<std::size_t> indexes;
+        indexes.reserve(indexes_.size());
+        for (const auto& index : indexes_) {
+            indexes.push_back(index.column);
+        }
+        std::sort(indexes.begin(), indexes.end());
+        return indexes;
+    }
+
+
     Schema schema_;
     AugTreap<std::size_t, Row> rows_;
     std::vector<ColumnIndex> indexes_;
