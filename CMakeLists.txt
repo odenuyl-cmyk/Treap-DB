@@ -5,10 +5,21 @@ set(CMAKE_CXX_STANDARD 17)
 
 include_directories(treaps)
 
+include(FetchContent)
+find_package(nlohmann_json 3.12.0 QUIET CONFIG)
+if(NOT nlohmann_json_FOUND)
+    FetchContent_Declare(nlohmann_json
+            URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+            URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+            DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    FetchContent_MakeAvailable(nlohmann_json)
+endif()
+
 add_executable(Treap_DB
         database/database.h
         storage/storage.h
         main.cpp)
+target_link_libraries(Treap_DB PRIVATE nlohmann_json::nlohmann_json)
 
 add_executable(Treap_verify
         treaps/treap.h

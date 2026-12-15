@@ -1,1 +1,154 @@
-{}
+{
+  "version": 1,
+  "table_name": "IceCream",
+  "schema": [
+    {
+      "name": "flavor",
+      "type": "text"
+    },
+    {
+      "name": "price",
+      "type": "real"
+    },
+    {
+      "name": "style",
+      "type": "text"
+    },
+    {
+      "name": "rating",
+      "type": "real"
+    },
+    {
+      "name": "calories",
+      "type": "integer"
+    }
+  ],
+  "indexes": [
+    "calories",
+    "flavor",
+    "price",
+    "style"
+  ],
+  "rows": [
+    {
+      "primary_key": 101,
+      "values": [
+        "Mint Chip",
+        4.75,
+        "Dairy",
+        4.6,
+        260
+      ]
+    },
+    {
+      "primary_key": 102,
+      "values": [
+        "Mango Sorbet",
+        4.25,
+        "Dairy-free",
+        4.4,
+        190
+      ]
+    },
+    {
+      "primary_key": 103,
+      "values": [
+        "Vanilla Bean",
+        5.5,
+        "Dairy",
+        4.8,
+        280
+      ]
+    },
+    {
+      "primary_key": 104,
+      "values": [
+        "Dark Chocolate",
+        5.25,
+        "Dairy-free",
+        4.7,
+        230
+      ]
+    },
+    {
+      "primary_key": 105,
+      "values": [
+        "Strawberry",
+        4.5,
+        "Dairy",
+        4.2,
+        240
+      ]
+    },
+    {
+      "primary_key": 106,
+      "values": [
+        "Pistachio",
+        6.0,
+        "Dairy",
+        4.9,
+        290
+      ]
+    },
+    {
+      "primary_key": 107,
+      "values": [
+        "Lemon Sorbet",
+        4.0,
+        "Dairy-free",
+        4.1,
+        170
+      ]
+    },
+    {
+      "primary_key": 108,
+      "values": [
+        "Coffee Toffee",
+        5.75,
+        "Dairy",
+        4.5,
+        310
+      ]
+    },
+    {
+      "primary_key": 109,
+      "values": [
+        "Coconut",
+        4.95,
+        "Dairy-free",
+        4.3,
+        220
+      ]
+    },
+    {
+      "primary_key": 110,
+      "values": [
+        "Cookies and Cream",
+        5.25,
+        "Dairy",
+        4.7,
+        320
+      ]
+    },
+    {
+      "primary_key": 111,
+      "values": [
+        "Peach Sorbet",
+        4.5,
+        "Dairy-free",
+        4.2,
+        180
+      ]
+    },
+    {
+      "primary_key": 112,
+      "values": [
+        "Salted Caramel",
+        5.5,
+        "Dairy",
+        4.8,
+        300
+      ]
+    }
+  ]
+}

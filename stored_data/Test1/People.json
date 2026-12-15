@@ -1,1 +1,183 @@
-{}
+{
+  "version": 1,
+  "table_name": "People",
+  "schema": [
+    {
+      "name": "name",
+      "type": "text"
+    },
+    {
+      "name": "age",
+      "type": "integer"
+    },
+    {
+      "name": "city",
+      "type": "text"
+    },
+    {
+      "name": "role",
+      "type": "text"
+    },
+    {
+      "name": "salary",
+      "type": "real"
+    }
+  ],
+  "indexes": [
+    "age",
+    "city",
+    "salary"
+  ],
+  "rows": [
+    {
+      "primary_key": 1,
+      "values": [
+        "Maya Chen",
+        29,
+        "New York",
+        "Engineer",
+        112000.0
+      ]
+    },
+    {
+      "primary_key": 2,
+      "values": [
+        "Noah Williams",
+        34,
+        "Boston",
+        "Designer",
+        94000.0
+      ]
+    },
+    {
+      "primary_key": 3,
+      "values": [
+        "Ava Robinson",
+        34,
+        "New York",
+        "Analyst",
+        88000.0
+      ]
+    },
+    {
+      "primary_key": 4,
+      "values": [
+        "Liam Garcia",
+        41,
+        "Austin",
+        "Engineer",
+        126000.0
+      ]
+    },
+    {
+      "primary_key": 5,
+      "values": [
+        "Sofia Patel",
+        27,
+        "Seattle",
+        "Product Manager",
+        118000.0
+      ]
+    },
+    {
+      "primary_key": 6,
+      "values": [
+        "Ethan Brooks",
+        38,
+        "Boston",
+        "Engineer",
+        121000.0
+      ]
+    },
+    {
+      "primary_key": 7,
+      "values": [
+        "Isabella Rivera",
+        31,
+        "Miami",
+        "Teacher",
+        67000.0
+      ]
+    },
+    {
+      "primary_key": 8,
+      "values": [
+        "Lucas Martin",
+        45,
+        "Chicago",
+        "Analyst",
+        103000.0
+      ]
+    },
+    {
+      "primary_key": 9,
+      "values": [
+        "Zoe Kim",
+        25,
+        "Seattle",
+        "Designer",
+        82000.0
+      ]
+    },
+    {
+      "primary_key": 10,
+      "values": [
+        "Mateo Clark",
+        36,
+        "Austin",
+        "Product Manager",
+        132000.0
+      ]
+    },
+    {
+      "primary_key": 11,
+      "values": [
+        "Nina Shah",
+        30,
+        "New York",
+        "Teacher",
+        71000.0
+      ]
+    },
+    {
+      "primary_key": 12,
+      "values": [
+        "Owen Lee",
+        52,
+        "Chicago",
+        "Engineer",
+        145000.0
+      ]
+    },
+    {
+      "primary_key": 13,
+      "values": [
+        "Layla Davis",
+        33,
+        "Miami",
+        "Analyst",
+        97000.0
+      ]
+    },
+    {
+      "primary_key": 14,
+      "values": [
+        "Elijah Wilson",
+        28,
+        "Boston",
+        "Designer",
+        90000.0
+      ]
+    },
+    {
+      "primary_key": 15,
+      "values": [
+        "Grace Nguyen",
+        40,
+        "Seattle",
+        "Engineer",
+        137000.0
+      ]
+    }
+  ]
+}

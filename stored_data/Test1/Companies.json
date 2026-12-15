@@ -1,1 +1,154 @@
-{}
+{
+  "version": 1,
+  "table_name": "Companies",
+  "schema": [
+    {
+      "name": "name",
+      "type": "text"
+    },
+    {
+      "name": "industry",
+      "type": "text"
+    },
+    {
+      "name": "city",
+      "type": "text"
+    },
+    {
+      "name": "employees",
+      "type": "integer"
+    },
+    {
+      "name": "revenue",
+      "type": "real"
+    }
+  ],
+  "indexes": [
+    "city",
+    "employees",
+    "industry",
+    "revenue"
+  ],
+  "rows": [
+    {
+      "primary_key": 201,
+      "values": [
+        "Northstar Labs",
+        "Technology",
+        "Seattle",
+        850,
+        420.5
+      ]
+    },
+    {
+      "primary_key": 202,
+      "values": [
+        "Harbor Health",
+        "Healthcare",
+        "Boston",
+        2400,
+        780.0
+      ]
+    },
+    {
+      "primary_key": 203,
+      "values": [
+        "Juniper Foods",
+        "Food",
+        "Austin",
+        620,
+        155.2
+      ]
+    },
+    {
+      "primary_key": 204,
+      "values": [
+        "Cobalt Systems",
+        "Technology",
+        "New York",
+        5100,
+        2100.0
+      ]
+    },
+    {
+      "primary_key": 205,
+      "values": [
+        "Evergreen Energy",
+        "Energy",
+        "Chicago",
+        1300,
+        640.7
+      ]
+    },
+    {
+      "primary_key": 206,
+      "values": [
+        "Brightpath Health",
+        "Healthcare",
+        "Seattle",
+        1750,
+        520.3
+      ]
+    },
+    {
+      "primary_key": 207,
+      "values": [
+        "Redwood Robotics",
+        "Technology",
+        "Austin",
+        430,
+        98.6
+      ]
+    },
+    {
+      "primary_key": 208,
+      "values": [
+        "Bluebird Markets",
+        "Finance",
+        "New York",
+        3200,
+        1350.0
+      ]
+    },
+    {
+      "primary_key": 209,
+      "values": [
+        "Cedar Grove Dairy",
+        "Food",
+        "Boston",
+        780,
+        244.8
+      ]
+    },
+    {
+      "primary_key": 210,
+      "values": [
+        "Solstice Power",
+        "Energy",
+        "Austin",
+        950,
+        390.1
+      ]
+    },
+    {
+      "primary_key": 211,
+      "values": [
+        "Meridian Medical",
+        "Healthcare",
+        "Chicago",
+        4100,
+        1620.0
+      ]
+    },
+    {
+      "primary_key": 212,
+      "values": [
+        "Atlas Cloud",
+        "Technology",
+        "Boston",
+        2200,
+        870.4
+      ]
+    }
+  ]
+}

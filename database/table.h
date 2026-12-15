@@ -14,8 +14,8 @@
 
 using Value = std::variant<int, double, std::string>;
 
+// positions within row must adhere to the columns defined within the schema
 struct Row {
-    // positions within row must adhere to the columns defined within the schema
     std::vector<Value> values;
 };
 
@@ -91,6 +91,17 @@ public:
     [[nodiscard]] const Schema& schema() const {
         return schema_;
     }
+
+    [[nodiscard]] std::vector<std::string> listIndexes() const {
+        std::vector<std::string> names;
+        names.reserve(indexes_.size());
+        for (const ColumnIndex& index : indexes_) {
+            names.push_back(schema_.columns[index.column].name);
+        }
+        std::sort(names.begin(), names.end());
+        return names;
+    }
+
     [[nodiscard]] std::size_t size() const {
         return rows_.size();
     }
@@ -278,17 +289,6 @@ private:
         }
         return nullptr;
     }
-
-    [[nodiscard]] std::vector<std::size_t> listIndexes() const {
-        std::vector<std::size_t> indexes;
-        indexes.reserve(indexes_.size());
-        for (const auto& index : indexes_) {
-            indexes.push_back(index.column);
-        }
-        std::sort(indexes.begin(), indexes.end());
-        return indexes;
-    }
-
 
     Schema schema_;
     AugTreap<std::size_t, Row> rows_;
