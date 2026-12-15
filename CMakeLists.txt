@@ -42,6 +42,7 @@ add_executable(Table_test
         treaps/augtreap.h
         database/table.h
         tests/table_test.cpp)
+target_link_libraries(Table_test PRIVATE nlohmann_json::nlohmann_json)
 
 add_executable(Database_test
         database/database.h
@@ -49,3 +50,13 @@ add_executable(Database_test
         treaps/treap.h
         treaps/augtreap.h
         tests/database_test.cpp)
+target_link_libraries(Database_test PRIVATE nlohmann_json::nlohmann_json)
+
+add_executable(storage_test
+        database/database.h
+        database/table.h
+        treaps/treap.h
+        treaps/augtreap.h
+        storage/storage.h
+        tests/storage_test.cpp)
+target_link_libraries(storage_test PRIVATE nlohmann_json::nlohmann_json)

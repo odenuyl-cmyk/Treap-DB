@@ -24,76 +24,76 @@ void printMatches(Table& table, const std::vector<std::size_t>& keys) {
 }
 
 int main() {
-    Database db;
+    Database db = Storage::loadDatabase("Test2");
 
-    db.createTable("People", {
-        {"name", ColumnType::Text},
-        {"age", ColumnType::Integer},
-        {"city", ColumnType::Text},
-        {"role", ColumnType::Text},
-        {"salary", ColumnType::Real}
-    }, {"age", "city", "salary"});
-
-    db.createTable("IceCream", {
-        {"flavor", ColumnType::Text},
-        {"price", ColumnType::Real},
-        {"style", ColumnType::Text},
-        {"rating", ColumnType::Real},
-        {"calories", ColumnType::Integer}
-    }, {"flavor", "price", "style", "calories"});
-
-    db.createTable("Companies", {
-        {"name", ColumnType::Text},
-        {"industry", ColumnType::Text},
-        {"city", ColumnType::Text},
-        {"employees", ColumnType::Integer},
-        {"revenue", ColumnType::Real}
-    }, {"industry", "city", "employees", "revenue"});
-
+    // db.createTable("People", {
+    //     {"name", ColumnType::Text},
+    //     {"age", ColumnType::Integer},
+    //     {"city", ColumnType::Text},
+    //     {"role", ColumnType::Text},
+    //     {"salary", ColumnType::Real}
+    // }, {"age", "city", "salary"});
+    //
+    // db.createTable("IceCream", {
+    //     {"flavor", ColumnType::Text},
+    //     {"price", ColumnType::Real},
+    //     {"style", ColumnType::Text},
+    //     {"rating", ColumnType::Real},
+    //     {"calories", ColumnType::Integer}
+    // }, {"flavor", "price", "style", "calories"});
+    //
+    // db.createTable("Companies", {
+    //     {"name", ColumnType::Text},
+    //     {"industry", ColumnType::Text},
+    //     {"city", ColumnType::Text},
+    //     {"employees", ColumnType::Integer},
+    //     {"revenue", ColumnType::Real}
+    // }, {"industry", "city", "employees", "revenue"});
+    //
     Table& people = db.table("People");
-    people.insert(1, Row{{std::string("Maya Chen"), 29, std::string("New York"), std::string("Engineer"), 112000.0}});
-    people.insert(2, Row{{std::string("Noah Williams"), 34, std::string("Boston"), std::string("Designer"), 94000.0}});
-    people.insert(3, Row{{std::string("Ava Robinson"), 34, std::string("New York"), std::string("Analyst"), 88000.0}});
-    people.insert(4, Row{{std::string("Liam Garcia"), 41, std::string("Austin"), std::string("Engineer"), 126000.0}});
-    people.insert(5, Row{{std::string("Sofia Patel"), 27, std::string("Seattle"), std::string("Product Manager"), 118000.0}});
-    people.insert(6, Row{{std::string("Ethan Brooks"), 38, std::string("Boston"), std::string("Engineer"), 121000.0}});
-    people.insert(7, Row{{std::string("Isabella Rivera"), 31, std::string("Miami"), std::string("Teacher"), 67000.0}});
-    people.insert(8, Row{{std::string("Lucas Martin"), 45, std::string("Chicago"), std::string("Analyst"), 103000.0}});
-    people.insert(9, Row{{std::string("Zoe Kim"), 25, std::string("Seattle"), std::string("Designer"), 82000.0}});
-    people.insert(10, Row{{std::string("Mateo Clark"), 36, std::string("Austin"), std::string("Product Manager"), 132000.0}});
-    people.insert(11, Row{{std::string("Nina Shah"), 30, std::string("New York"), std::string("Teacher"), 71000.0}});
-    people.insert(12, Row{{std::string("Owen Lee"), 52, std::string("Chicago"), std::string("Engineer"), 145000.0}});
-    people.insert(13, Row{{std::string("Layla Davis"), 33, std::string("Miami"), std::string("Analyst"), 97000.0}});
-    people.insert(14, Row{{std::string("Elijah Wilson"), 28, std::string("Boston"), std::string("Designer"), 90000.0}});
-    people.insert(15, Row{{std::string("Grace Nguyen"), 40, std::string("Seattle"), std::string("Engineer"), 137000.0}});
-
+    // people.insert(1, Row{{std::string("Maya Chen"), 29, std::string("New York"), std::string("Engineer"), 112000.0}});
+    // people.insert(2, Row{{std::string("Noah Williams"), 34, std::string("Boston"), std::string("Designer"), 94000.0}});
+    // people.insert(3, Row{{std::string("Ava Robinson"), 34, std::string("New York"), std::string("Analyst"), 88000.0}});
+    // people.insert(4, Row{{std::string("Liam Garcia"), 41, std::string("Austin"), std::string("Engineer"), 126000.0}});
+    // people.insert(5, Row{{std::string("Sofia Patel"), 27, std::string("Seattle"), std::string("Product Manager"), 118000.0}});
+    // people.insert(6, Row{{std::string("Ethan Brooks"), 38, std::string("Boston"), std::string("Engineer"), 121000.0}});
+    // people.insert(7, Row{{std::string("Isabella Rivera"), 31, std::string("Miami"), std::string("Teacher"), 67000.0}});
+    // people.insert(8, Row{{std::string("Lucas Martin"), 45, std::string("Chicago"), std::string("Analyst"), 103000.0}});
+    // people.insert(9, Row{{std::string("Zoe Kim"), 25, std::string("Seattle"), std::string("Designer"), 82000.0}});
+    // people.insert(10, Row{{std::string("Mateo Clark"), 36, std::string("Austin"), std::string("Product Manager"), 132000.0}});
+    // people.insert(11, Row{{std::string("Nina Shah"), 30, std::string("New York"), std::string("Teacher"), 71000.0}});
+    // people.insert(12, Row{{std::string("Owen Lee"), 52, std::string("Chicago"), std::string("Engineer"), 145000.0}});
+    // people.insert(13, Row{{std::string("Layla Davis"), 33, std::string("Miami"), std::string("Analyst"), 97000.0}});
+    // people.insert(14, Row{{std::string("Elijah Wilson"), 28, std::string("Boston"), std::string("Designer"), 90000.0}});
+    // people.insert(15, Row{{std::string("Grace Nguyen"), 40, std::string("Seattle"), std::string("Engineer"), 137000.0}});
+    //
     Table& iceCream = db.table("IceCream");
-    iceCream.insert(101, Row{{std::string("Mint Chip"), 4.75, std::string("Dairy"), 4.6, 260}});
-    iceCream.insert(102, Row{{std::string("Mango Sorbet"), 4.25, std::string("Dairy-free"), 4.4, 190}});
-    iceCream.insert(103, Row{{std::string("Vanilla Bean"), 5.50, std::string("Dairy"), 4.8, 280}});
-    iceCream.insert(104, Row{{std::string("Dark Chocolate"), 5.25, std::string("Dairy-free"), 4.7, 230}});
-    iceCream.insert(105, Row{{std::string("Strawberry"), 4.50, std::string("Dairy"), 4.2, 240}});
-    iceCream.insert(106, Row{{std::string("Pistachio"), 6.00, std::string("Dairy"), 4.9, 290}});
-    iceCream.insert(107, Row{{std::string("Lemon Sorbet"), 4.00, std::string("Dairy-free"), 4.1, 170}});
-    iceCream.insert(108, Row{{std::string("Coffee Toffee"), 5.75, std::string("Dairy"), 4.5, 310}});
-    iceCream.insert(109, Row{{std::string("Coconut"), 4.95, std::string("Dairy-free"), 4.3, 220}});
-    iceCream.insert(110, Row{{std::string("Cookies and Cream"), 5.25, std::string("Dairy"), 4.7, 320}});
-    iceCream.insert(111, Row{{std::string("Peach Sorbet"), 4.50, std::string("Dairy-free"), 4.2, 180}});
-    iceCream.insert(112, Row{{std::string("Salted Caramel"), 5.50, std::string("Dairy"), 4.8, 300}});
-
+    // iceCream.insert(101, Row{{std::string("Mint Chip"), 4.75, std::string("Dairy"), 4.6, 260}});
+    // iceCream.insert(102, Row{{std::string("Mango Sorbet"), 4.25, std::string("Dairy-free"), 4.4, 190}});
+    // iceCream.insert(103, Row{{std::string("Vanilla Bean"), 5.50, std::string("Dairy"), 4.8, 280}});
+    // iceCream.insert(104, Row{{std::string("Dark Chocolate"), 5.25, std::string("Dairy-free"), 4.7, 230}});
+    // iceCream.insert(105, Row{{std::string("Strawberry"), 4.50, std::string("Dairy"), 4.2, 240}});
+    // iceCream.insert(106, Row{{std::string("Pistachio"), 6.00, std::string("Dairy"), 4.9, 290}});
+    // iceCream.insert(107, Row{{std::string("Lemon Sorbet"), 4.00, std::string("Dairy-free"), 4.1, 170}});
+    // iceCream.insert(108, Row{{std::string("Coffee Toffee"), 5.75, std::string("Dairy"), 4.5, 310}});
+    // iceCream.insert(109, Row{{std::string("Coconut"), 4.95, std::string("Dairy-free"), 4.3, 220}});
+    // iceCream.insert(110, Row{{std::string("Cookies and Cream"), 5.25, std::string("Dairy"), 4.7, 320}});
+    // iceCream.insert(111, Row{{std::string("Peach Sorbet"), 4.50, std::string("Dairy-free"), 4.2, 180}});
+    // iceCream.insert(112, Row{{std::string("Salted Caramel"), 5.50, std::string("Dairy"), 4.8, 300}});
+    //
     Table& companies = db.table("Companies");
-    companies.insert(201, Row{{std::string("Northstar Labs"), std::string("Technology"), std::string("Seattle"), 850, 420.5}});
-    companies.insert(202, Row{{std::string("Harbor Health"), std::string("Healthcare"), std::string("Boston"), 2400, 780.0}});
-    companies.insert(203, Row{{std::string("Juniper Foods"), std::string("Food"), std::string("Austin"), 620, 155.2}});
-    companies.insert(204, Row{{std::string("Cobalt Systems"), std::string("Technology"), std::string("New York"), 5100, 2100.0}});
-    companies.insert(205, Row{{std::string("Evergreen Energy"), std::string("Energy"), std::string("Chicago"), 1300, 640.7}});
-    companies.insert(206, Row{{std::string("Brightpath Health"), std::string("Healthcare"), std::string("Seattle"), 1750, 520.3}});
-    companies.insert(207, Row{{std::string("Redwood Robotics"), std::string("Technology"), std::string("Austin"), 430, 98.6}});
-    companies.insert(208, Row{{std::string("Bluebird Markets"), std::string("Finance"), std::string("New York"), 3200, 1350.0}});
-    companies.insert(209, Row{{std::string("Cedar Grove Dairy"), std::string("Food"), std::string("Boston"), 780, 244.8}});
-    companies.insert(210, Row{{std::string("Solstice Power"), std::string("Energy"), std::string("Austin"), 950, 390.1}});
-    companies.insert(211, Row{{std::string("Meridian Medical"), std::string("Healthcare"), std::string("Chicago"), 4100, 1620.0}});
-    companies.insert(212, Row{{std::string("Atlas Cloud"), std::string("Technology"), std::string("Boston"), 2200, 870.4}});
+    // companies.insert(201, Row{{std::string("Northstar Labs"), std::string("Technology"), std::string("Seattle"), 850, 420.5}});
+    // companies.insert(202, Row{{std::string("Harbor Health"), std::string("Healthcare"), std::string("Boston"), 2400, 780.0}});
+    // companies.insert(203, Row{{std::string("Juniper Foods"), std::string("Food"), std::string("Austin"), 620, 155.2}});
+    // companies.insert(204, Row{{std::string("Cobalt Systems"), std::string("Technology"), std::string("New York"), 5100, 2100.0}});
+    // companies.insert(205, Row{{std::string("Evergreen Energy"), std::string("Energy"), std::string("Chicago"), 1300, 640.7}});
+    // companies.insert(206, Row{{std::string("Brightpath Health"), std::string("Healthcare"), std::string("Seattle"), 1750, 520.3}});
+    // companies.insert(207, Row{{std::string("Redwood Robotics"), std::string("Technology"), std::string("Austin"), 430, 98.6}});
+    // companies.insert(208, Row{{std::string("Bluebird Markets"), std::string("Finance"), std::string("New York"), 3200, 1350.0}});
+    // companies.insert(209, Row{{std::string("Cedar Grove Dairy"), std::string("Food"), std::string("Boston"), 780, 244.8}});
+    // companies.insert(210, Row{{std::string("Solstice Power"), std::string("Energy"), std::string("Austin"), 950, 390.1}});
+    // companies.insert(211, Row{{std::string("Meridian Medical"), std::string("Healthcare"), std::string("Chicago"), 4100, 1620.0}});
+    companies.erase(213);
 
     std::cout << "People in New York:\n";
     printMatches(people, people.findByIndex("city", std::string("New York")));
@@ -122,8 +122,6 @@ int main() {
     for (const std::string& tableName : db.tableNames()) {
         std::cout << "  " << tableName << '\n';
     }
-
-    Storage::enableStorage("Test1", db);
 
     return 0;
 }

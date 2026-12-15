@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "table_name": "People",
+  "schema": [
+    {
+      "name": "name",
+      "type": "text"
+    },
+    {
+      "name": "age",
+      "type": "integer"
+    },
+    {
+      "name": "city",
+      "type": "text"
+    }
+  ],
+  "indexes": [
+    "age",
+    "city"
+  ],
+  "rows": [
+    {
+      "primary_key": 3,
+      "values": [
+        "Ava Robinson",
+        36,
+        "Boston"
+      ]
+    },
+    {
+      "primary_key": 4,
+      "values": [
+        "Liam Garcia",
+        41,
+        "Austin"
+      ]
+    }
+  ]
+}

@@ -2,13 +2,17 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <fstream>
+#include <iomanip>
 #include <limits>
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <variant>
 #include <vector>
+#include <filesystem>
 
 #include "../treaps/augtreap.h"
 
@@ -78,6 +82,7 @@ struct Schema {
 
 class Table {
 private:
+    using Json = nlohmann::ordered_json;
     using IndexTreap = AugTreap<Value, std::vector<std::size_t>>;
 
     struct ColumnIndex {
@@ -117,6 +122,7 @@ public:
         for (ColumnIndex& index : indexes_) {
             addToIndex(*index.values, inserted->values[index.column], primaryKey);
         }
+        persistRow(primaryKey, *inserted, false);
     }
 
     [[nodiscard]] const Row* find(const std::size_t primaryKey) const {
@@ -150,6 +156,7 @@ public:
         for (ColumnIndex& index : indexes_) {
             addToIndex(*index.values, updated->values[index.column], primaryKey);
         }
+        persistRow(primaryKey, *updated, false);
         return true;
     }
 
@@ -161,6 +168,7 @@ public:
             removeFromIndex(index, oldRow.values[index.column], primaryKey);
         }
         rows_.remove(primaryKey);
+        persistRow(primaryKey, oldRow, true);
         return true;
     }
 
@@ -172,6 +180,7 @@ public:
             });
         if (index == indexes_.end()) return false;
         indexes_.erase(index);
+        persistIndexes();
         return true;
     }
 
@@ -188,6 +197,7 @@ public:
                 addToIndex(*values, row.values[column], key);
             });
         indexes_.push_back(ColumnIndex{column, std::move(values)});
+        persistIndexes();
     }
 
     // returns primary keys whose indexed column exactly matches value.
@@ -230,7 +240,133 @@ public:
             });
     }
 
+    void setStorage(const bool toggle, const std::filesystem::path& path) {
+        storage_enabled = toggle;
+        storage_path = path;
+        if (!storage_enabled) return;
+
+        const std::filesystem::path parent = storage_path.parent_path();
+        if (!parent.empty()) std::filesystem::create_directories(parent);
+
+        if (!std::filesystem::exists(storage_path)) {
+            writeStorageDocument(makeStorageDocument());
+            return;
+        }
+
+        std::ifstream input(storage_path);
+        if (!input) {
+            throw std::runtime_error("could not open storage file: " + storage_path.string());
+        }
+        Json document;
+        input >> document;
+        if (!document.is_object() || !document.contains("rows") || !document["rows"].is_array()) {
+            writeStorageDocument(makeStorageDocument());
+        }
+    }
+
 private:
+    static const char* columnTypeName(ColumnType type) {
+        switch (type) {
+            case ColumnType::Integer: return "integer";
+            case ColumnType::Real: return "real";
+            case ColumnType::Text: return "text";
+        }
+        throw std::runtime_error("invalid column type");
+    }
+
+    [[nodiscard]] Json makeStorageDocument() const {
+        Json document = Json::object();
+        document["version"] = 1;
+        document["table_name"] = storage_path.stem().string();
+        document["schema"] = Json::array();
+        document["indexes"] = listIndexes();
+        document["rows"] = Json::array();
+
+        for (const Column& column : schema_.columns) {
+            document["schema"].push_back({
+                {"name", column.name},
+                {"type", columnTypeName(column.type)}
+            });
+        }
+        rows_.forEachInRange(0, (std::numeric_limits<std::size_t>::max)(),
+            [&document](std::size_t primaryKey, const Row& row) {
+                document["rows"].push_back(rowToJson(primaryKey, row));
+            });
+        return document;
+    }
+
+    static Json rowToJson(std::size_t primaryKey, const Row& row) {
+        Json values = Json::array();
+        for (const Value& cell : row.values) {
+            std::visit([&values](const auto& value) {
+                values.push_back(value);
+            }, cell);
+        }
+
+        Json result = Json::object();
+        result["primary_key"] = primaryKey;
+        result["values"] = std::move(values);
+        return result;
+    }
+
+    [[nodiscard]] Json readStorageDocument() const {
+        std::ifstream input(storage_path);
+        if (!input) {
+            throw std::runtime_error("could not open storage file: " + storage_path.string());
+        }
+
+        Json document;
+        input >> document;
+        if (!document.is_object() || !document.contains("rows") || !document["rows"].is_array()) {
+            throw std::runtime_error("storage file has no valid rows array: " + storage_path.string());
+        }
+        return document;
+    }
+
+    void writeStorageDocument(const Json& document) const {
+        std::ofstream output(storage_path, std::ios::trunc);
+        if (!output) {
+            throw std::runtime_error("could not write storage file: " + storage_path.string());
+        }
+        output << std::setw(2) << document << '\n';
+        if (!output) {
+            throw std::runtime_error("could not finish writing storage file: " + storage_path.string());
+        }
+    }
+
+    void persistRow(std::size_t primaryKey, const Row& row, bool eraseRow) const {
+        if (!storage_enabled) return;
+
+        Json document = readStorageDocument();
+        Json& storedRows = document["rows"];
+        const auto storedRow = std::find_if(storedRows.begin(), storedRows.end(),
+            [primaryKey](const Json& candidate) {
+                return candidate.is_object() && candidate.contains("primary_key") &&
+                       candidate["primary_key"].is_number() &&
+                       candidate["primary_key"].get<std::size_t>() == primaryKey;
+            });
+
+        if (eraseRow) {
+            if (storedRow != storedRows.end()) storedRows.erase(storedRow);
+        } else {
+            Json serializedRow = rowToJson(primaryKey, row);
+            if (storedRow == storedRows.end()) {
+                storedRows.push_back(std::move(serializedRow));
+            } else {
+                *storedRow = std::move(serializedRow);
+            }
+        }
+
+        writeStorageDocument(document);
+    }
+
+    void persistIndexes() const {
+        if (!storage_enabled) return;
+        Json document = readStorageDocument();
+        document["indexes"] = listIndexes();
+        writeStorageDocument(document);
+    }
+
     static void addToIndex(IndexTreap& tree, const Value& value, std::size_t primaryKey) {
         const std::vector<std::size_t>* existing = tree.find(value);
         if (existing == nullptr) {
@@ -293,4 +429,7 @@ private:
     Schema schema_;
     AugTreap<std::size_t, Row> rows_;
     std::vector<ColumnIndex> indexes_;
+
+    bool storage_enabled = false;
+    std::filesystem::path storage_path;
 };
