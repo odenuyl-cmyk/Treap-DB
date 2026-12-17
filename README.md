@@ -30,6 +30,7 @@ Treap operations have expected logarithmic time complexity when priorities are r
 - Define tables with `int`, `double`, and `std::string` columns; rows are checked against the schema.
 - Store rows by primary key in a treap and create secondary indexes on selected columns.
 - Search indexed columns for exact values or value ranges. Duplicate index values share a bucket of primary keys.
+- Aggregate an indexed value range without collecting the matching primary keys: count, sum, average, minimum, and maximum. Text indexes support count and extrema; numeric indexes support all five.
 - Insert, find, update, and erase rows; create or drop indexes; create, inspect, and drop tables.
 - List table or index names in sorted order.
 
@@ -62,6 +63,13 @@ int main() {
         const Row* row = people.find(key);
         // Read the matching row's values.
     }
+
+    const IndexAggregate result = people.aggregateByIndexRange("age", 25, 35);
+    const auto count = result.count;
+    const auto sum = std::get<std::int64_t>(result.sum);
+    const auto average = result.average();
+    const auto minimum = std::get<int>(*result.minimum);
+    const auto maximum = std::get<int>(*result.maximum);
 }
 ```
 

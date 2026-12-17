@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <fstream>
 #include <iomanip>
 #include <limits>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -80,10 +82,140 @@ struct Schema {
     }
 };
 
+struct IndexAggregate {
+    using Sum = std::variant<std::monostate, std::int64_t, double>;
+
+    std::size_t count = 0;
+    Sum sum;
+    std::optional<Value> minimum;
+    std::optional<Value> maximum;
+
+    // average is absent for empty ranges and text columns
+    [[nodiscard]] std::optional<double> average() const {
+        if (count == 0) {
+            return std::nullopt;
+        }
+        if (const auto* integerSum = std::get_if<std::int64_t>(&sum)) {
+            return static_cast<double>(*integerSum) / static_cast<double>(count);
+        }
+        if (const auto* realSum = std::get_if<double>(&sum)) {
+            return *realSum / static_cast<double>(count);
+        }
+        return std::nullopt;
+    }
+};
+
 class Table {
 private:
     using Json = nlohmann::ordered_json;
-    using IndexTreap = AugTreap<Value, std::vector<std::size_t>>;
+
+    struct IndexBucket {
+        Value indexedValue;
+        std::vector<std::size_t> primaryKeys;
+    };
+
+    struct IndexAggregateAugmentation {
+        using aggregate_type = IndexAggregate;
+
+        static aggregate_type identity() {
+            return {};
+        }
+
+        static aggregate_type combine(const aggregate_type& left, const IndexBucket& bucket, const aggregate_type& right) {
+            aggregate_type middle;
+            middle.count = bucket.primaryKeys.size();
+            if (middle.count != 0) {
+                middle.minimum = bucket.indexedValue;
+                middle.maximum = bucket.indexedValue;
+                middle.sum = sumForBucket(bucket);
+            }
+
+            aggregate_type result;
+            result.count = left.count + middle.count + right.count;
+            result.sum = addSums(addSums(left.sum, middle.sum), right.sum);
+            result.minimum = chooseMinimum(chooseMinimum(left.minimum, middle.minimum), right.minimum);
+            result.maximum = chooseMaximum(chooseMaximum(left.maximum, middle.maximum), right.maximum);
+            return result;
+        }
+
+    private:
+        static aggregate_type::Sum sumForBucket(const IndexBucket& bucket) {
+            if (const auto* integerValue = std::get_if<int>(&bucket.indexedValue)) {
+                const auto count = static_cast<std::uint64_t>(bucket.primaryKeys.size());
+                const std::int64_t value = *integerValue;
+                const auto magnitude = static_cast<std::uint64_t>(value < 0 ? -value : value);
+                if (magnitude != 0) {
+                    const std::uint64_t limit = static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()) +
+                        (value < 0 ? 1u : 0u);
+                    if (count > limit / magnitude) {
+                        throw std::overflow_error("integer range sum exceeds int64_t");
+                    }
+                }
+                const std::uint64_t product = magnitude * count;
+                if (value < 0) {
+                    if (product == static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()) + 1u) {
+                        return (std::numeric_limits<std::int64_t>::min)();
+                    }
+                    return -static_cast<std::int64_t>(product);
+                }
+                return static_cast<std::int64_t>(product);
+            }
+            if (const auto* realValue = std::get_if<double>(&bucket.indexedValue)) {
+                return *realValue * static_cast<double>(bucket.primaryKeys.size());
+            }
+            return std::monostate{};
+        }
+
+        static aggregate_type::Sum addSums(const aggregate_type::Sum& left, const aggregate_type::Sum& right) {
+            if (std::holds_alternative<std::monostate>(left)) {
+                return right;
+            }
+            if (std::holds_alternative<std::monostate>(right)) {
+                return left;
+            }
+
+            if (const auto* leftInteger = std::get_if<std::int64_t>(&left)) {
+                const auto* rightInteger = std::get_if<std::int64_t>(&right);
+                if (rightInteger == nullptr) {
+                    throw std::logic_error("index aggregate mixed numeric types");
+                }
+                if ((*rightInteger > 0 && *leftInteger > (std::numeric_limits<std::int64_t>::max)() - *rightInteger) ||
+                    (*rightInteger < 0 && *leftInteger < (std::numeric_limits<std::int64_t>::min)() - *rightInteger)) {
+                    throw std::overflow_error("integer range sum exceeds int64_t");
+                }
+                return *leftInteger + *rightInteger;
+            }
+
+            const auto* leftReal = std::get_if<double>(&left);
+            const auto* rightReal = std::get_if<double>(&right);
+            if (leftReal == nullptr || rightReal == nullptr) {
+                throw std::logic_error("index aggregate mixed numeric types");
+            }
+            return *leftReal + *rightReal;
+        }
+
+        static std::optional<Value> chooseMinimum(const std::optional<Value>& left, const std::optional<Value>& right) {
+            if (!left) {
+                return right;
+            }
+            if (!right) {
+                return left;
+            }
+            return *right < *left ? right : left;
+        }
+
+        static std::optional<Value> chooseMaximum(const std::optional<Value>& left, const std::optional<Value>& right) {
+            if (!left) {
+                return right;
+            }
+            if (!right) {
+                return left;
+            }
+            return *left < *right ? right : left;
+        }
+    };
+
+    using IndexTreap = AugTreap<Value, IndexBucket, IndexAggregateAugmentation>;
 
     struct ColumnIndex {
         std::size_t column;
@@ -209,8 +341,8 @@ public:
             throw std::invalid_argument("column has no index: " + columnName);
         }
 
-        const std::vector<std::size_t>* keys = index->values->find(value);
-        return keys == nullptr ? std::vector<std::size_t>() : *keys;
+        const IndexBucket* bucket = index->values->find(value);
+        return bucket == nullptr ? std::vector<std::size_t>() : bucket->primaryKeys;
     }
 
     // returns primary keys in indexed-value order, then primary-key order.
@@ -225,10 +357,37 @@ public:
 
         std::vector<std::size_t> result;
         index->values->forEachInRange(low, high,
-            [&result](const Value&, const std::vector<std::size_t>& keys) {
-                result.insert(result.end(), keys.begin(), keys.end());
+            [&result](const Value&, const IndexBucket& bucket) {
+                result.insert(result.end(), bucket.primaryKeys.begin(), bucket.primaryKeys.end());
             });
         return result;
+    }
+
+    // returns count, sum, average, minimum, and maximum from one indexed range query
+    // text columns have count/minimum/maximum; sum and average are unavailable
+    [[nodiscard]] IndexAggregate aggregateByIndexRange(const std::string& columnName, const Value& low, const Value& high) const {
+        const std::size_t column = schema_.columnIndex(columnName);
+        validateIndexValue(column, low);
+        validateIndexValue(column, high);
+        const ColumnIndex* index = findIndex(column);
+        if (index == nullptr) {
+            throw std::invalid_argument("column has no index: " + columnName);
+        }
+
+        IndexAggregate result = index->values->rangeQuery(low, high);
+        if (result.count == 0) {
+            if (schema_.columns[column].type == ColumnType::Integer) {
+                result.sum = std::int64_t{0};
+            } else if (schema_.columns[column].type == ColumnType::Real) {
+                result.sum = 0.0;
+            }
+        }
+        return result;
+    }
+
+    // counts matching rows directly from the index augmentation without using primary keys.
+    [[nodiscard]] std::size_t countByIndexRange(const std::string& columnName, const Value& low, const Value& high) const {
+        return aggregateByIndexRange(columnName, low, high).count;
     }
 
     // visits rows with primary keys in [low, high], in ascending key order.
@@ -368,27 +527,27 @@ private:
     }
 
     static void addToIndex(IndexTreap& tree, const Value& value, std::size_t primaryKey) {
-        const std::vector<std::size_t>* existing = tree.find(value);
+        const IndexBucket* existing = tree.find(value);
         if (existing == nullptr) {
-            tree.insert(value, std::vector<std::size_t>{primaryKey});
+            tree.insert(value, IndexBucket{value, std::vector<std::size_t>{primaryKey}});
             return;
         }
 
-        std::vector<std::size_t> keys = *existing;
+        std::vector<std::size_t> keys = existing->primaryKeys;
         const auto position = std::lower_bound(keys.begin(), keys.end(), primaryKey);
         if (position == keys.end() || *position != primaryKey) {
             keys.insert(position, primaryKey);
         }
-        tree.insert(value, std::move(keys));
+        tree.insert(value, IndexBucket{value, std::move(keys)});
     }
 
     static void removeFromIndex(ColumnIndex& index, const Value& value, std::size_t primaryKey) {
-        const std::vector<std::size_t>* existing = index.values->find(value);
+        const IndexBucket* existing = index.values->find(value);
         if (existing == nullptr) {
             return;
         }
 
-        std::vector<std::size_t> keys = *existing;
+        std::vector<std::size_t> keys = existing->primaryKeys;
         const auto position = std::lower_bound(keys.begin(), keys.end(), primaryKey);
         if (position == keys.end() || *position != primaryKey) {
             return;
@@ -398,7 +557,7 @@ private:
         if (keys.empty()) {
             index.values->remove(value);
         } else {
-            index.values->insert(value, std::move(keys));
+            index.values->insert(value, IndexBucket{value, std::move(keys)});
         }
     }
 

@@ -1,6 +1,9 @@
 #include <iostream>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "database/database.h"
@@ -21,6 +24,43 @@ void printMatches(Table& table, const std::vector<std::size_t>& keys) {
         std::cout << '\n';
     }
     std::cout << '\n';
+}
+
+void printAggregate(const std::string& query, const Table& table, const std::string& column, const Value& low, const Value& high) {
+    const IndexAggregate result = table.aggregateByIndexRange(column, low, high);
+
+    std::cout << query << "\n"
+              << "  count: " << result.count << "\n"
+              << "  sum: ";
+    if (const auto* integerSum = std::get_if<std::int64_t>(&result.sum)) {
+        std::cout << *integerSum;
+    } else if (const auto* realSum = std::get_if<double>(&result.sum)) {
+        std::cout << *realSum;
+    } else {
+        std::cout << "n/a for text columns";
+    }
+
+    std::cout << "\n  average: ";
+    if (const std::optional<double> average = result.average()) {
+        std::cout << *average;
+    } else {
+        std::cout << "n/a";
+    }
+
+    std::cout << "\n  minimum: ";
+    if (result.minimum) {
+        std::visit([](const auto& value) { std::cout << value; }, *result.minimum);
+    } else {
+        std::cout << "n/a (empty range)";
+    }
+
+    std::cout << "\n  maximum: ";
+    if (result.maximum) {
+        std::visit([](const auto& value) { std::cout << value; }, *result.maximum);
+    } else {
+        std::cout << "n/a (empty range)";
+    }
+    std::cout << "\n\n";
 }
 
 int main() {
@@ -99,8 +139,10 @@ int main() {
     printMatches(people, people.findByIndex("city", std::string("New York")));
     std::cout << "People ages 30 through 40:\n";
     printMatches(people, people.findByIndexRange("age", 30, 40));
+    printAggregate("Age aggregates for 30 through 40:", people, "age", 30, 40);
     std::cout << "People earning $100,000 through $130,000:\n";
     printMatches(people, people.findByIndexRange("salary", 100000.0, 130000.0));
+    printAggregate("Salary aggregates for $100,000 through $130,000:", people, "salary", 100000.0, 130000.0);
 
     std::cout << "Dairy-free ice cream:\n";
     printMatches(iceCream, iceCream.findByIndex("style", std::string("Dairy-free")));
@@ -108,15 +150,20 @@ int main() {
     printMatches(iceCream, iceCream.findByIndexRange("price", 4.50, 5.50));
     std::cout << "Ice cream with 200 through 280 calories:\n";
     printMatches(iceCream, iceCream.findByIndexRange("calories", 200, 280));
+    printAggregate("Calorie aggregates for 200 through 280:", iceCream, "calories", 200, 280);
+    printAggregate("Flavor range aggregates from C through M:", iceCream, "flavor", std::string("C"), std::string("N"));
 
     std::cout << "Technology companies:\n";
     printMatches(companies, companies.findByIndex("industry", std::string("Technology")));
     std::cout << "Companies with 1,000 through 3,000 employees:\n";
     printMatches(companies, companies.findByIndexRange("employees", 1000, 3000));
+    printAggregate("Employee aggregates for 1,000 through 3,000:", companies, "employees", 1000, 3000);
     std::cout << "Companies with revenue from 500 through 1,500 million:\n";
     printMatches(companies, companies.findByIndexRange("revenue", 500.0, 1500.0));
+    printAggregate("Revenue aggregates from 500 through 1,500 million:", companies, "revenue", 500.0, 1500.0);
     std::cout << "Companies with revenue over 1,500 million:\n";
     printMatches(companies, companies.findByIndexRange("revenue", 1500.0, 100000.0));
+    printAggregate("Revenue aggregates above 1,500 million:", companies, "revenue", 1500.0, 100000.0);
 
     std::cout << "Tables in database:\n";
     for (const std::string& tableName : db.tableNames()) {
